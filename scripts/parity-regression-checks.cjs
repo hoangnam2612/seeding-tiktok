@@ -5,36 +5,6 @@ const load=Module._load;
 Module._load=function(id,...args){if(id==='electron')return {app:{isReady:()=>true,getPath:()=>output},screen:{},safeStorage:{isEncryptionAvailable:()=>true,encryptString:s=>Buffer.from(s),decryptString:b=>b.toString()}};return load.call(this,id,...args)};
  const findings=[];
 (async()=>{
- const {ClientAuthService}=require(path.join(root,'src/main/nest/client-auth/client-auth.service.ts'));
- const auth=Object.create(ClientAuthService.prototype);
- auth.getMe=async()=>({success:false,statusCode:403,message:'fixture server denied'});
- auth.getPublicState=()=>({authenticated:true,licensed:true,blocked:false});
- const result=await auth.ensureLicensed();assert.equal(result.ok,false);
- findings.push({case:'auth-denied-with-cached-license',observed:'Denied response correctly blocks cached license'});
- auth.settings={appCode:'TIKMAX'};auth.getMachineHwid=()=> 'fixture';
- auth.request=async()=>({success:true,data:{accessToken:'a',refreshToken:'r',appCode:'WRONG'}});
- auth.saveState=()=>assert.fail('Wrong product must not be saved');
- assert.equal((await auth.login('fixture','fixture')).success,false);
- findings.push({case:'wrong-product',observed:'Wrong app code rejected before token persistence'});
- let remoteLogout=false,cleared=false;
- auth.readState=()=>({accessToken:'fixture',refreshToken:'fixture'});
- auth.request=async endpoint=>{remoteLogout=endpoint==='/api/auth/logout';return {success:true}};
- auth.saveState=value=>{cleared=Object.keys(value).length===0};await auth.logout();assert(remoteLogout&&cleared);
- findings.push({case:'logout',observed:'Server logout called and local session cleared'});
- const {loadAuthSettings}=require(path.join(root,'src/main/nest/client-auth/auth-settings.ts'));
- const priorUrl=process.env.AUTH_BASE_URL,priorCode=process.env.AUTH_APP_CODE;
- try {
-  process.chdir(output);fs.mkdirSync('settings',{recursive:true});fs.writeFileSync('settings/auth_config.json',JSON.stringify({AuthBaseUrl:'https://file.example.test/',AppCode:'tikmax'}));
-  delete process.env.AUTH_BASE_URL;delete process.env.AUTH_APP_CODE;
-  assert.deepEqual(loadAuthSettings('https://fallback.example.test'),{baseUrl:'https://file.example.test',appCode:'TIKMAX'});
-  process.env.AUTH_BASE_URL='https://env.example.test';process.env.AUTH_APP_CODE='other';
-  assert.deepEqual(loadAuthSettings('https://fallback.example.test'),{baseUrl:'https://env.example.test',appCode:'OTHER'});
- } finally {process.chdir(root);if(priorUrl===undefined)delete process.env.AUTH_BASE_URL;else process.env.AUTH_BASE_URL=priorUrl;if(priorCode===undefined)delete process.env.AUTH_APP_CODE;else process.env.AUTH_APP_CODE=priorCode}
- findings.push({case:'auth-config',observed:'Case-insensitive file fields and environment precedence verified'});
- const remembered=Object.create(ClientAuthService.prototype);remembered.ensurePaths=()=>{};remembered.dataDir=output;
- remembered.rememberLogin('fixture-user','fixture-password',true);assert.deepEqual(remembered.getRememberedLogin(),{username:'fixture-user',password:'fixture-password'});
- remembered.rememberLogin('fixture-user','fixture-password',false);assert.equal(remembered.getRememberedLogin(),null);
- findings.push({case:'remember-login',observed:'Remembered credentials round-trip and opt-out clears stored entry (mock encryption; OS encryption checked separately in packaged tests)'});
  const {OutlookService}=require(path.join(root,'src/main/workflows/outlook.ts'));
  let browserStarted=false,browserStopped=false,polls=0;
  const outlook=new OutlookService(path.join(output,'concurrent-outlook'),async url=>{

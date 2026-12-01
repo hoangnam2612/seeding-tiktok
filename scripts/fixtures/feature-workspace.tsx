@@ -25,5 +25,5 @@ const root = createRoot(document.getElementById('root')!);
 (window as any).showFeature = (tab: any) => root.render(<div style={{ height: '100vh', overflow: 'auto', background: 'var(--bg-app)' }}><FeatureWorkspace tab={tab} /></div>);
 (window as any).showFeature('upload');
 
-window.fetch = async (input: any) => { if (String(input).includes('/client-auth/')) return new Response(JSON.stringify({ success: true, data: String(input).endsWith('remembered-login') ? null : { auth: { authenticated: false, licensed: false } } }), { headers: { 'Content-Type': 'application/json' } }); return originalFetch(input); };
-(window as any).showAuth = () => root.render(<App />);
+window.fetch = async (input: any) => originalFetch(input);
+(window as any).showApp = () => root.render(<App />);

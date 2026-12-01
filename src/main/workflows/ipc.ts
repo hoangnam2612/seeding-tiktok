@@ -4,7 +4,6 @@ import * as path from 'path';
 import { ensurePersistentDataDir } from '../data-dir';
 import { AccountsService } from '../nest/accounts/accounts.service';
 import { AutomationService } from '../nest/automation/automation.service';
-import { ClientAuthService } from '../nest/client-auth/client-auth.service';
 import { generateTotpToken } from '../nest/accounts/totp.helper';
 import { browserDefaults, Command } from './contracts';
 import { validateBrowser, validateConfig, isTikTokUrl } from './validation';
@@ -13,14 +12,14 @@ import { NativeWorkflowService as WorkflowService } from './native-service';
 import { parseAccounts, formatAccounts, exportAccounts } from './account-transfer';
 import { pooled, check } from './control';
 
-export function setupWorkflowIPC(accounts: AccountsService, logs: AutomationService, auth: ClientAuthService, mainWindow: () => BrowserWindow | null) {
+export function setupWorkflowIPC(accounts: AccountsService, logs: AutomationService, mainWindow: () => BrowserWindow | null) {
   const root = path.join(ensurePersistentDataDir(), 'workflows');
   fs.mkdirSync(root, { recursive: true });
   const settingsPath = path.join(root, 'settings.json');
   let settings = { ...browserDefaults };
   try { settings = validateBrowser(JSON.parse(fs.readFileSync(settingsPath, 'utf8'))); } catch {}
   let state: any = { isRunning: false, command: '', events: [], results: [], deviceCodes: {}, message: '' };
-  let busy = false, cancelRequested = false;
+  let busy = false;
   let proxyController: AbortController | undefined;
   const service = new WorkflowService(root, {
     update: (id, patch) => { accounts.updateAccount(id, patch); },
@@ -46,7 +45,7 @@ export function setupWorkflowIPC(accounts: AccountsService, logs: AutomationServ
     if (event.sender !== mainWindow()?.webContents || event.senderFrame !== event.sender.mainFrame) throw new Error('Yêu cầu IPC không hợp lệ.');
     switch (action) {
       case 'state': return { ...state, available: true, engine: 'csharp', settings };
-      case 'cancel': cancelRequested = true; proxyController?.abort(); await service.cancel(); return { success: true };
+      case 'cancel': proxyController?.abort(); await service.cancel(); return { success: true };
       case 'settings': {
         idle(); const next = validateBrowser(payload);
         fs.writeFileSync(settingsPath, JSON.stringify(next, null, 2)); settings = next; return { success: true };
@@ -59,7 +58,7 @@ export function setupWorkflowIPC(accounts: AccountsService, logs: AutomationServ
       case 'microsoft': await shell.openExternal('https://microsoft.com/devicelogin'); return { success: true };
       case 'open-result': if (!isTikTokUrl(String(payload.url))) throw new Error('URL không hợp lệ.'); await shell.openExternal(payload.url); return { success: true };
       case 'start': {
-        idle(); busy = true; cancelRequested = false;
+        idle(); busy = true;
         try {
           if (!['video', 'live', 'profile', 'upload', 'login', 'outlook'].includes(payload.command)) throw new Error('Tác vụ không được hỗ trợ.');
           const command = payload.command as Command;
@@ -69,9 +68,6 @@ export function setupWorkflowIPC(accounts: AccountsService, logs: AutomationServ
           const list = selected(payload.accountIds).map(a => ({ ...a }));
           const config = validateConfig(command, payload.config, list.length);
           if (command !== 'outlook') list.forEach(a => parseProxy(a.proxy, a.proxyType));
-          const license = await auth.ensureLicensed();
-          if (!license.ok) throw new Error(license.message || 'Bản quyền chưa hợp lệ.');
-          if (cancelRequested) throw new Error('Đã hủy khởi chạy.');
           state = { isRunning: true, command, events: [], results: [], deviceCodes: {}, message: 'Đang chạy…' };
           void service.run(command, list, config, runSettings).then(result => Object.assign(state, result))
             .catch(error => {

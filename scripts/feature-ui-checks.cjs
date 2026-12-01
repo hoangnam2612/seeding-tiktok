@@ -46,14 +46,13 @@ app.whenReady().then(async () => {
     assert.ok((await js('document.body.innerText')).includes('Số tim mỗi vòng'));
     await js(`window.showFeature('profile')`); await sleep(100);
     assert.ok((await js('document.body.innerText')).includes('Không dùng lại nội dung'));
-    await js('window.showAuth()'); await sleep(600);
-    assert.ok((await js('document.body.innerText')).includes('Nhớ mật khẩu trên máy này'));
-    await clickText('Quên mật khẩu'); await sleep(200);
-    assert.ok((await js('document.body.innerText')).includes('Đổi mật khẩu'));
-    assert.equal(await js("document.querySelector('form').innerText.includes('Username')"), false);
-    fs.writeFileSync(path.join(output, 'reset-password.png'), (await win.webContents.capturePage()).toPNG());
-    console.log('PASS: five feature screens, dark/light layout, account selection, upload payload, cancellation, live/profile controls. Screenshots: ' + output);
-    fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ success: true, checks: ['five screens', 'dark/light', 'selection', 'upload', 'cancel', 'live', 'profile', 'remember login', 'reset password screen'] }));
+    await js('window.showApp()'); await sleep(600);
+    const appText = await js('document.body.innerText');
+    assert.ok(appText.includes('TikTok Automation Studio'), 'App must open directly without a login screen');
+    assert.ok(!appText.includes('Đăng nhập & khóa thiết bị') && !appText.includes('Đăng ký') && !appText.includes('Quên mật khẩu'), 'Login/register UI must be gone');
+    fs.writeFileSync(path.join(output, 'app-no-login.png'), (await win.webContents.capturePage()).toPNG());
+    console.log('PASS: five feature screens, dark/light layout, account selection, upload payload, cancellation, live/profile controls, app opens without login. Screenshots: ' + output);
+    fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ success: true, checks: ['five screens', 'dark/light', 'selection', 'upload', 'cancel', 'live', 'profile', 'no login screen'] }));
     app.exit(0);
   } catch (error) { fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ success: false, message: error.message })); console.error(error); app.exit(1); }
 });

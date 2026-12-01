@@ -2,6 +2,8 @@
 
 > Đây là ảnh chụp kết quả **trước đợt sửa**. Code và số dòng dẫn chiếu có thể đã thay đổi. Xem [tiến độ sửa và kiểm chứng mới](feature-parity-fixes.md) để biết trạng thái hiện tại; các probe tái hiện lỗi cũ bên dưới không phải kết quả của bản mới.
 
+> Cập nhật 01/12/2026: phần auth ứng dụng (đăng nhập/đăng ký/bản quyền) đã bị gỡ bỏ khỏi dự án; các mục liên quan đến `client-auth` chỉ còn giá trị lịch sử.
+
 **Kết luận: chưa tương đương hoàn toàn.** Đã xác định 23 mục thiếu hoặc khác hành vi qua đối chiếu source; 3 tình huống trong số đó được tái hiện bằng dữ liệu giả. Đây không phải tỷ lệ hoàn thành và không khẳng định đã liệt kê mọi khác biệt.
 
 Phạm vi: source hiện tại của hai dự án; model, màn hình chính, các luồng login/video/live/profile/upload/products, Outlook, Chrome, tài khoản/proxy và auth ứng dụng. Không sửa code sản phẩm, không chạy tác vụ trên tài khoản thật, không chạy song song hai ứng dụng với cùng tài khoản. Các file tham chiếu chỉ dùng làm bằng chứng; không tạo phụ thuộc runtime vào dự án tham chiếu.

@@ -6,7 +6,6 @@ const source = fs.readFileSync('src/renderer/src/App.tsx', 'utf8');
 const handlers = source.slice(source.indexOf('  const openManagedChromes ='), source.indexOf('  const handleClearLogs ='));
 const calls = [];
 const context = {
-  requireValidLicense: async () => true,
   window: { electronAPI: {
     workflows: async (...args) => calls.push(args),
     closeAllBrowserWindows: async () => calls.push(['legacy-close']),

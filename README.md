@@ -44,27 +44,4 @@ Chạy các kiểm tra packaged sau khi đóng gói. `test:native` kiểm tra k�
 
 [Kiến trúc và phạm vi chuyển engine](native-engine/README.md).
 
-## Cấu hình đăng nhập ứng dụng
-
-Tạo `settings/auth_config.json` ở thư mục dự án khi chạy dev, hoặc cạnh file exe của bản cài đặt:
-
-```json
-{
-  "AuthBaseUrl": "https://your-auth-server.example",
-  "AppCode": "TIKMAX"
-}
-```
-
-Cũng có thể đặt biến môi trường trong PowerShell trước khi chạy:
-
-```powershell
-$env:AUTH_BASE_URL = "https://your-auth-server.example"
-$env:AUTH_APP_CODE = "TIKMAX"
-npm run dev
-```
-
-Thứ tự ưu tiên: biến môi trường → file cấu hình → URL mặc định hiện có. Khởi động lại ứng dụng sau khi đổi. URL là địa chỉ gốc của server, không thêm `/api/auth/login`. Với bản portable tự giải nén, ưu tiên biến môi trường vì vị trí exe chạy có thể nằm trong thư mục tạm.
-
-Màn hình đăng nhập có quên mật khẩu qua OTP email và tùy chọn nhớ mật khẩu. Mật khẩu ghi nhớ dùng kho mã hóa của hệ điều hành. Bỏ chọn nhớ mật khẩu rồi đăng nhập thành công để xóa thông tin đã nhớ.
-
 [Tiến độ sửa sau đối chiếu](docs/feature-parity-fixes.md).

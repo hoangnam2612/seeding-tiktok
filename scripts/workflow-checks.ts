@@ -131,28 +131,23 @@ async function main() {
       await page.setContent('<div data-e2e="profile">Creator profile</div><div data-e2e="avatar">Creator avatar</div>'); assert.equal(await authenticated(page), false);
     });
   } finally { await browser.close(); }
-  await test('IPC rejects foreign frames, concurrent starts and canceled license checks', async () => {
+  await test('IPC rejects foreign frames and concurrent starts', async () => {
     const { NativeWorkflowService: WorkflowService } = source('native-service');
     const originalRun = WorkflowService.prototype.run, originalCancel = WorkflowService.prototype.cancel;
-    let runs = 0, finish: any, licenseFinish: any;
+    let runs = 0, finish: any;
     WorkflowService.prototype.run = function () { runs++; return new Promise(resolve => { finish = resolve; }); };
     WorkflowService.prototype.cancel = async function () { finish?.({ success: false, canceled: true }); };
     try {
       const record = { id: 'account', username: 'demo', cookie: 'preserved' };
       const accounts = { getAccountById: () => record, getAllAccounts: () => [record], updateAccount: (_id: string, patch: any) => Object.assign(record, patch), getAllCategories: () => [] };
-      let license = async () => ({ ok: true });
       const webContents = { mainFrame: {} }, event = { sender: webContents, senderFrame: webContents.mainFrame };
-      source('ipc').setupWorkflowIPC(accounts, { addLog: () => {} }, { ensureLicensed: () => license() }, () => ({ webContents }));
+      source('ipc').setupWorkflowIPC(accounts, { addLog: () => {} }, () => ({ webContents }));
       const invoke = (action: string, payload: any = {}) => handlers.workflows(event, action, payload);
       await assert.rejects(handlers.workflows({ sender: webContents, senderFrame: {} }, 'state'), /IPC/);
       await invoke('import-text', { text: 'demo|changed', format: 'UID|PASS' }); assert.equal(record.cookie, 'preserved');
       await invoke('start', { command: 'login', accountIds: ['account'] }); assert.equal(runs, 1);
       await assert.rejects(invoke('start', { command: 'login', accountIds: ['account'] }), /đang chạy/);
       await invoke('cancel'); await delay(0, signal); assert.equal((await invoke('state')).isRunning, false);
-      license = () => new Promise(resolve => { licenseFinish = resolve; });
-      const start = invoke('start', { command: 'login', accountIds: ['account'] }); const rejected = assert.rejects(start, /hủy khởi chạy/);
-      await invoke('cancel'); licenseFinish({ ok: true }); await rejected; assert.equal(runs, 1);
-      assert.equal((await invoke('state')).isRunning, false);
     } finally { WorkflowService.prototype.run = originalRun; WorkflowService.prototype.cancel = originalCancel; }
   });
   fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ success: true, checks }, null, 2)); console.log(`Verified ${checks.length} workflow checks.`);

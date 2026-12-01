@@ -3,10 +3,9 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AccountsModule } from './accounts/accounts.module';
 import { AutomationModule } from './automation/automation.module';
-import { ClientAuthModule } from './client-auth/client-auth.module';
 
 @Module({
-  imports: [AccountsModule, AutomationModule, ClientAuthModule],
+  imports: [AccountsModule, AutomationModule],
   controllers: [AppController],
   providers: [AppService],
 })

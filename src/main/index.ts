@@ -11,7 +11,6 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './nest/app.module';
 import { AccountsService } from './nest/accounts/accounts.service';
 import { AutomationService } from './nest/automation/automation.service';
-import { ClientAuthService } from './nest/client-auth/client-auth.service';
 
 import { setupWorkflowIPC } from './workflows/ipc';
 
@@ -51,21 +50,12 @@ async function bootstrapNest() {
 
   const accountsService = nestApp.get(AccountsService);
   const automationService = nestApp.get(AutomationService);
-  const clientAuthService = nestApp.get(ClientAuthService);
-  setupWorkflowIPC(accountsService, automationService, clientAuthService, () => mainWindow);
+  setupWorkflowIPC(accountsService, automationService, () => mainWindow);
 
-  const reportCrash = (label: string, error: unknown) => {
-    const details = error instanceof Error
-      ? `${label}: ${error.stack || error.message}`
-      : `${label}: ${String(error)}`;
-    clientAuthService.reportTelemetry('crash', details).catch(() => undefined);
-  };
   process.on('uncaughtException', (error) => {
-    reportCrash('uncaughtException', error);
     console.error('[Uncaught Exception]', error);
   });
   process.on('unhandledRejection', (reason) => {
-    reportCrash('unhandledRejection', reason);
     console.error('[Unhandled Rejection]', reason);
   });
 

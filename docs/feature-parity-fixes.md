@@ -2,6 +2,8 @@
 
 > Cập nhật kiến trúc: người dùng đã yêu cầu quay lại C# engine. Workflow hiện dùng [engine C#](../native-engine/README.md); bảng dưới ghi lại đợt hoàn thiện TypeScript trước khi đổi engine, không phải mô tả runtime hiện tại.
 
+> Cập nhật 01/12/2026: đã gỡ bỏ toàn bộ đăng nhập/đăng ký/bản quyền của ứng dụng (module `client-auth`, màn hình đăng nhập, kích hoạt key, webhook, telemetry). Các mục 04, 13, 14, 15, 16 bên dưới chỉ còn giá trị lịch sử.
+
 Đã triển khai các sửa đổi dưới đây bằng TypeScript. Đây là đối chiếu mã nguồn và kiểm tra fixture, **chưa phải chứng nhận tương đương hoàn toàn trên TikTok/Microsoft thật**. Số mục trong bảng không phải tỷ lệ hoàn thành.
 
 | Mục audit | Thay đổi hiện tại |
